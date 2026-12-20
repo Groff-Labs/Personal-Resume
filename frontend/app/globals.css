@@ -1,6 +1,90 @@
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
+@import 'tailwindcss';
+
+@custom-variant dark (&:is(.dark *));
+
+/*
+  inline, because these values reference variables that are set below :root:
+  next/font puts --font-inter and --font-jetbrains-mono on <body>, and the
+  surface/ink tokens switch on html.dark. A plain @theme resolves them once at
+  :root; inline makes each utility resolve them where it is used, which is how
+  the v3 config behaved.
+*/
+@theme inline {
+  --color-accent: #0891b2;
+  --color-accent-light: #06b6d4;
+  --color-accent-dark: #0e7490;
+
+  --color-secondary: #0d9488;
+  --color-secondary-light: #14b8a6;
+
+  --color-surface-0: rgb(var(--surface-0));
+  --color-surface-1: rgb(var(--surface-1));
+  --color-surface-2: rgb(var(--surface-2));
+
+  --color-ink: rgb(var(--ink));
+  --color-ink-muted: rgb(var(--ink-muted));
+  --color-ink-subtle: rgb(var(--ink-subtle));
+
+  --color-line: rgb(var(--line));
+
+  /*
+    The five palette colors the site uses, pinned to their v3 hex values. v4
+    redefined the palette in oklch, which shifts each of these slightly. These
+    are status colors: the availability pill and the chat state dots.
+  */
+  --color-emerald-500: #10b981;
+  --color-emerald-600: #059669;
+  --color-green-500: #22c55e;
+  --color-red-500: #ef4444;
+  --color-yellow-500: #eab308;
+
+  --font-sans: var(--font-inter), system-ui, sans-serif;
+  --font-mono: var(--font-jetbrains-mono), ui-monospace, monospace;
+}
+
+/*
+  The default border color has changed to `currentcolor` in Tailwind CSS v4,
+  so we've added these compatibility styles to make sure everything still
+  looks the same as it did with Tailwind CSS v3.
+
+  If we ever want to remove these styles, we need to add an explicit border
+  color utility to any element that depends on these defaults.
+*/
+@layer base {
+  *,
+  ::after,
+  ::before,
+  ::backdrop,
+  ::file-selector-button {
+    border-color: #e5e7eb; /* v3's gray-200, exactly */
+  }
+
+  /* v4 preflight dropped cursor: pointer on buttons; v3 had it. */
+  button:not(:disabled),
+  [role='button']:not(:disabled) {
+    cursor: pointer;
+  }
+}
+
+@utility section-container {
+  @apply max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 md:py-14;
+}
+
+@utility section-title {
+  @apply text-3xl md:text-4xl lg:text-5xl font-bold text-center mb-8 text-ink;
+}
+
+@utility card {
+  @apply bg-surface-0 rounded-lg shadow-lg p-6 transition-shadow hover:shadow-xl border border-line;
+
+  .dark & {
+    @apply bg-surface-1 shadow-none;
+  }
+}
+
+@utility eyebrow {
+  @apply font-mono text-xs tracking-[0.2em] uppercase text-ink-muted;
+}
 
 @layer base {
   :root {
@@ -36,28 +120,6 @@
   body {
     @apply font-sans antialiased bg-surface-0 text-ink;
     transition: background-color 0.2s ease, color 0.2s ease;
-  }
-}
-
-@layer components {
-  .section-container {
-    @apply max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 md:py-14;
-  }
-
-  .section-title {
-    @apply text-3xl md:text-4xl lg:text-5xl font-bold text-center mb-8 text-ink;
-  }
-
-  .card {
-    @apply bg-surface-0 rounded-lg shadow-lg p-6 transition-shadow hover:shadow-xl border border-line;
-  }
-
-  .dark .card {
-    @apply bg-surface-1 shadow-none;
-  }
-
-  .eyebrow {
-    @apply font-mono text-xs tracking-[0.2em] uppercase text-ink-muted;
   }
 }
 

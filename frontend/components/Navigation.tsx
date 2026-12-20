@@ -58,7 +58,7 @@ export default function Navigation() {
     <nav
       className={`fixed top-0 w-full z-50 transition-all duration-200 no-print ${
         isScrolled
-          ? "bg-surface-0/90 backdrop-blur-sm border-b border-line shadow-sm"
+          ? "bg-surface-0/90 backdrop-blur-xs border-b border-line shadow-xs"
           : "bg-transparent"
       }`}
     >
@@ -147,7 +147,7 @@ export default function Navigation() {
 
         {/* Mobile menu */}
         {isMobileMenuOpen && (
-          <div className="md:hidden pb-4 -mx-4 sm:-mx-6 px-4 sm:px-6 bg-surface-0 border-t border-line shadow-sm">
+          <div className="md:hidden pb-4 -mx-4 sm:-mx-6 px-4 sm:px-6 bg-surface-0 border-t border-line shadow-xs">
             <div className="flex flex-col pt-2">
               {navLinks.map((link) => {
                 const isActive = activeSection === link.sectionId;

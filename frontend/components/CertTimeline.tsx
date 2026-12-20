@@ -300,7 +300,7 @@ export default function CertTimeline() {
                 textAnchor="middle"
                 className="fill-ink-muted"
                 fontSize="12"
-                fontFamily="var(--font-mono)"
+                fontFamily="var(--font-jetbrains-mono)"
               >
                 {y}
               </text>

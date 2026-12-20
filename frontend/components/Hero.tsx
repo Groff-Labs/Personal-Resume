@@ -68,11 +68,11 @@ export default function Hero() {
         >
           <p className="eyebrow mb-5">AWS Solutions Architect · San Antonio, TX</p>
 
-          <h1 className="text-4xl md:text-5xl lg:text-6xl font-bold text-ink leading-[1.05] mb-5">
+          <h1 className="text-4xl md:text-5xl lg:text-6xl font-bold text-ink leading-[1.05] md:leading-none mb-5">
             Michael Groff
           </h1>
 
-          <p className="text-lg md:text-xl text-ink-muted max-w-xl mb-8 leading-relaxed">
+          <p className="text-lg md:text-xl text-ink-muted max-w-xl mb-8 leading-relaxed md:leading-7">
             Building serverless, scalable, cost-optimized platforms on AWS for
             SMB to enterprise; serverless-first, IaC everything, security by
             default.
@@ -110,7 +110,7 @@ export default function Hero() {
                 href={cert.credlyUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="group flex items-center gap-3 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent rounded-md p-1"
+                className="group flex items-center gap-3 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-accent rounded-md p-1"
                 title={cert.name}
               >
                 <Image
@@ -150,7 +150,7 @@ export default function Hero() {
         >
           <div className="relative w-64 h-64 sm:w-72 sm:h-72 md:w-full md:max-w-sm md:aspect-square">
             {/* Gradient ring */}
-            <div className="absolute inset-0 rounded-2xl bg-gradient-to-br from-accent to-secondary p-[3px]">
+            <div className="absolute inset-0 rounded-2xl bg-linear-to-br/srgb from-accent to-secondary p-[3px]">
               <div className="relative w-full h-full rounded-2xl overflow-hidden bg-surface-1">
                 <Image
                   src="/images/profile/michael-groff.webp"

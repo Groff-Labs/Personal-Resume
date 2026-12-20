@@ -1071,28 +1071,48 @@ before merge.
 - **Linting is flat-config** (`frontend/eslint.config.mjs`, ESLint 9,
   `eslint .`). `next lint` was removed in Next 16. `public/**` is
   ignored (the byte-preserved WP archives).
-- **Deferred: Tailwind 3→4** (PR #12 left open) — a visual-regression
-  migration (JS config → CSS `@theme`, remap the color tokens + dark
-  mode). Do it in a focused session with dev visual verification, not a
-  drive-by merge.
+- **Tailwind 4, migrated Dec 2026** (PR #75's bump, done by hand). The theme
+  is CSS now (`@theme inline` in `app/globals.css`); there is no
+  `tailwind.config.ts` and no autoprefixer. `npx @tailwindcss/upgrade` did the
+  mechanical part. Everything below is what it got wrong or could not know,
+  and each one changed the rendered page:
 
-  **Dependabot will try to land this as a "security update" — don't let it.**
-  Oct 2026, PR #51 was titled as a `postcss-selector-parser` fix
-  (GHSA-rj75-hqrm-r3gf, medium) and its actual change was Tailwind 3→4, since
-  Tailwind 4 drops that dependency entirely. It broke the build, because
-  Tailwind 4 moved its PostCSS plugin to `@tailwindcss/postcss` while
-  `postcss.config.mjs` still loads `tailwindcss` directly. Both #51 and #12
-  fail with exactly that error.
+  - **It emitted `--font-mono: var(--font-mono)`.** `next/font` already owned
+    that name, so the theme variable referred to itself. The font variable is
+    `--font-jetbrains-mono` now. Don't give a `next/font` variable the same
+    name as anything `@theme` declares.
+  - **It emitted plain `@theme`, which resolves values once at `:root`.**
+    `--font-inter` is set on `<body>` by `next/font`, so it did not exist
+    there yet. `@theme inline` resolves each value where the utility is used,
+    which is what the v3 config did.
+  - **It emitted a bogus `@utility dark { & .card ... }`**, a duplicate of the
+    `.dark &` rule already nested in `card`. Deleted.
+  - **`leading-*` now beats a responsive text size.** In v3, `md:text-xl`
+    quietly overrode `leading-relaxed` at md and up, because the media query
+    came later. v4 keeps `leading-relaxed`. Six elements are pinned back with
+    an explicit `md:leading-*` to keep the page as it was: two in `Hero.tsx`,
+    three in `Education.tsx` and one in `ProjectShowcase.tsx`. This alone made
+    the desktop page 78px shorter.
+  - **The palette is oklch now.** The five palette colors the site uses are
+    pinned to their v3 hex values in `@theme`, and the one gradient uses
+    `bg-linear-to-br/srgb` so it blends as v3 did. What is left is opacity
+    modifiers (`bg-emerald-500/5`) mixing in oklab, 1 to 3 levels out of 255.
+  - **Buttons lost `cursor: pointer`** (v4 preflight). Restored in
+    `globals.css`.
 
-  Fixed instead with `overrides: { "postcss-selector-parser": "^7.1.6" }`,
-  which reaches the patched version while staying on tailwindcss 3.4.19 even
-  though `tailwindcss` declares `^6.1.2` and `postcss-nested` declares
-  `^6.1.1`. Generated CSS verified byte-identical before and after.
+  **Verify any change like this with `scripts/visual-diff.mjs`**, which
+  screenshots two builds and diffs every pixel. Build both sides the same way
+  (`NEXT_PUBLIC_CHAT_ENABLED=1` on both, or neither), and run the baseline
+  against itself first: it must be SAME everywhere, or the harness is the
+  thing being measured. That self-check caught two harness bugs while this
+  migration was being verified. For this migration the final result was
+  pixel-identical full pages and 18 corner pixels in the chat textarea, from
+  `focus:outline-none` becoming `focus:outline-hidden`. That mapping is the
+  official one and keeps a focus outline in forced-colors mode, so it was kept.
 
-  A medium build-time advisory is not a reason to force the migration:
-  `tailwindcss` is a `devDependency`, so the parser never reaches a browser,
-  and the advisory is CPU exhaustion on a pathological flat selector
-  (`.a.a.a...`) that would have to be in your own `globals.css`.
+  The `postcss-selector-parser` override that held off this migration in
+  Oct 2026 (PR #51, GHSA-rj75-hqrm-r3gf) is gone. Tailwind 4 does not depend on
+  that package.
 
 ---
 
@@ -1125,15 +1145,10 @@ Both are byte-preserved from the source WP installs. Do not try to
 
 ## Known non-issues (don't "fix" without asking)
 
-- **Two branches look stale and are not. Checked 19 Oct 2026 during a cleanup;
-  neither should be deleted.**
+- **A branch looks stale and is not. Checked 19 Oct 2026 during a cleanup;
+  don't delete it.** (A second, the parked Tailwind 4 PR #12, is gone: Tailwind 4
+  landed in Dec 2026.)
 
-  - **`dependabot/npm_and_yarn/frontend/dev/tailwindcss-4.3.3`** is **open PR
-    #12**, the deliberately deferred Tailwind 3→4 migration. It has sat for
-    months because it is a visual-regression change wanting a focused session,
-    not because it was forgotten — see *Deferred: Tailwind 3→4* under Dependency
-    management. **Deleting the branch closes the PR** and throws away the
-    parking along with it.
   - **`backup-old-history`** (local only, 18 commits, 21 Apr 2026) is the
     pre-rewrite history. It has **no shared ancestor with `main`** and exists on
     no remote, so deleting it makes those commits unreachable permanently.
@@ -1160,9 +1175,9 @@ Both are byte-preserved from the source WP installs. Do not try to
 
   **npm's own `fixAvailable` suggestions are both wrong.** For `braces` it
   says `tailwindcss@4.3.3`, but there are *two* paths to braces:
-  `tailwindcss → micromatch → braces` **and**
+  `tailwindcss → micromatch → braces` (gone since Tailwind 4) **and**
   `md-to-pdf → chokidar@3.6.0 → braces`. Tailwind 4 removes only the first, so
-  the deferred migration would not even clear this finding. For `sprintf-js`
+  the Dec 2026 migration did not clear this finding. For `sprintf-js`
   it suggests `md-to-pdf@2.2.0`, which is a *downgrade* from the current 5.2.5.
 
   The second path has no room either: `md-to-pdf` is already at the latest

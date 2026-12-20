@@ -30,7 +30,7 @@ function ArchitectureDiagram({ onOpen }: { onOpen: () => void }) {
       onClick={onOpen}
       aria-label="Enlarge architecture diagram"
       /*
-       * `aspect-[1912/1968]` matches the exported PNG exactly. It was
+       * `aspect-1912/1968` matches the exported PNG exactly. It was
        * `1500/810` for the pre-chat diagram, which was wide and short; the
        * Oct 2026 export is nearly square because the chat path doubled the
        * height. A stale ratio here does not crop -- `object-contain` prevents
@@ -38,7 +38,7 @@ function ArchitectureDiagram({ onOpen }: { onOpen: () => void }) {
        * the available width with white bars either side and be unreadable.
        * **Re-measure this whenever the diagram is re-exported.**
        */
-      className="relative w-full aspect-[1912/1968] bg-white rounded-md overflow-hidden block cursor-zoom-in focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+      className="relative w-full aspect-1912/1968 bg-white rounded-md overflow-hidden block cursor-zoom-in focus:outline-hidden focus-visible:ring-2 focus-visible:ring-accent"
     >
       <Image
         src="/images/diagrams/cv_infra_diagram.png"
@@ -187,7 +187,7 @@ export default function ProjectShowcase() {
         </div>
         <p className="text-center text-xs text-ink-subtle italic mt-4 max-w-xl mx-auto">
           {archiveNoteParts.lead}
-          <code className="font-mono text-[11px] mx-1">{archiveNoteParts.code}</code>
+          <code className="font-mono text-[11px] leading-4 mx-1">{archiveNoteParts.code}</code>
           {archiveNoteParts.tail}
         </p>
       </motion.div>
@@ -198,7 +198,7 @@ export default function ProjectShowcase() {
           aria-modal="true"
           aria-label="Architecture diagram"
           onClick={() => setLightboxOpen(false)}
-          className="fixed inset-0 z-[100] flex items-center justify-center bg-black/85 backdrop-blur-sm p-4 cursor-zoom-out"
+          className="fixed inset-0 z-100 flex items-center justify-center bg-black/85 backdrop-blur-xs p-4 cursor-zoom-out"
         >
           <div
             onClick={(e) => e.stopPropagation()}
@@ -226,7 +226,7 @@ export default function ProjectShowcase() {
                * lightbox, so this was never a trap -- just a clipped control
                * under the tap minimum.
                */
-              className="absolute right-1 top-1 h-11 w-11 md:-right-3 md:-top-3 md:h-9 md:w-9 rounded-full bg-surface-0 text-ink shadow-lg flex items-center justify-center hover:bg-surface-1 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+              className="absolute right-1 top-1 h-11 w-11 md:-right-3 md:-top-3 md:h-9 md:w-9 rounded-full bg-surface-0 text-ink shadow-lg flex items-center justify-center hover:bg-surface-1 transition-colors focus:outline-hidden focus-visible:ring-2 focus-visible:ring-accent"
             >
               <X className="w-4 h-4" />
             </button>
