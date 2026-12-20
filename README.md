@@ -165,7 +165,11 @@ Requires AWS CLI authenticated to the target account (`us-east-1`, CloudFront
 requires it for ACM) and CloudFlare access to add DNS records.
 
 ```bash
-# 1. Bootstrap CDK (once per account/region)
+# 1. Bootstrap CDK (once per account/region). In this account, an admin runs
+#    the wrapper, which applies bootstrap/cdk-bootstrap.yaml (the stock
+#    template plus a permissions boundary on the CloudFormation exec role):
+#      scripts/bootstrap-cdk.sh <ACCOUNT_ID> [aws-profile]
+#    A fork outside a landing zone can use the stock bootstrap instead:
 cd infrastructure && npx cdk bootstrap aws://<ACCOUNT_ID>/us-east-1
 
 # 2. Create GitHub OIDC role (once)

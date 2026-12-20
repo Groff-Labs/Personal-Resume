@@ -18,7 +18,7 @@ import { createHash } from 'crypto';
 // refused question, so they carry the contact details rather than telling
 // someone to "email him directly" without saying where.
 import { contact } from '../../frontend/lib/data/contact';
-import { PERIMETER_EXEMPTION_TAG } from './lza';
+import { chatExecRoleName } from './lza';
 
 export interface ChatApiProps {
   stage: string;
@@ -46,22 +46,21 @@ export interface ChatApiProps {
  *    `arn:aws:lambda:*:*:function:cv-chat-*`, so THE FUNCTION NAME PREFIX IS
  *    LOAD-BEARING. Renaming it breaks the deploy.
  *
- * 2. The network-perimeter SCP is Action:"*" Resource:"*" and denies unless
- *    the *principal* carries PERIMETER_EXEMPTION_TAG (see lib/lza.ts). A
- *    Lambda calling Bedrock has no trusted source IP and
- *    aws:ViaAWSService=false, so the execution role needs that tag.
+ * 2. The network-perimeter SCP is Action:"*" Resource:"*" and denies calls
+ *    from untrusted networks. A Lambda calling Bedrock has no trusted source
+ *    IP and aws:ViaAWSService=false, so the landing zone exempts the
+ *    execution role by NAME: `cv-chat-exec-*`. THE ROLE NAME IS LOAD-BEARING
+ *    (see lib/lza.ts).
  *
  * 3. The Root-attached RCP for the same perimeter covers dynamodb:* and
- *    logs:* and only excepts resources carrying that tag as a RESOURCE tag,
- *    so tagging the role does nothing for it. The table and the log group
- *    each need their own or the first UpdateItem throws
- *    AccessDeniedException.
+ *    logs:*. It exempts the same `cv-chat-exec-*` principal, which is what
+ *    lets the Lambda write to the counters table and the log group. Neither
+ *    resource needs a tag.
  *
- * 4. The tag-modification SCP denies dynamodb:TagResource / iam:TagRole for
- *    keys in the reserved namespace, while CreateTable / CreateRole are NOT
- *    in that action list. So these resources must be CREATED with their tags.
- *    Never add one in a later stack update — CloudFormation would call
- *    TagResource and be denied.
+ * 4. No resource here may carry a tag whose key starts with `LZA:`. A
+ *    landing-zone SCP denies setting or removing those to everyone but its
+ *    own admins, so adding one would fail the deploy. A jest assertion guards
+ *    this at synth time.
  *
  * 5. No construct here may spin up a Lambda-backed custom resource: its
  *    generated name won't match `cv-chat-*` and the SCP will deny it. That
@@ -97,8 +96,6 @@ export class ChatApi extends Construct {
       removalPolicy: cdk.RemovalPolicy.DESTROY,
       deletionProtection: false,
     });
-    // Constraint 3 + 4: resource tag, applied at create time.
-    cdk.Tags.of(table).add(PERIMETER_EXEMPTION_TAG.key, PERIMETER_EXEMPTION_TAG.value);
 
     /* ---------------- log group ---------------- */
 
@@ -116,7 +113,6 @@ export class ChatApi extends Construct {
       retention: stage === 'prod' ? logs.RetentionDays.THREE_MONTHS : logs.RetentionDays.TWO_WEEKS,
       removalPolicy: cdk.RemovalPolicy.DESTROY,
     });
-    cdk.Tags.of(logGroup).add(PERIMETER_EXEMPTION_TAG.key, PERIMETER_EXEMPTION_TAG.value);
 
     /* ---------------- guardrail ---------------- */
 
@@ -269,12 +265,11 @@ export class ChatApi extends Construct {
     /* ---------------- execution role ---------------- */
 
     const execRole = new iam.Role(this, 'ExecRole', {
-      roleName: `cv-chat-exec-${stage}`,
+      // Load-bearing: the landing zone exempts cv-chat-exec-* by name.
+      roleName: chatExecRoleName(stage),
       assumedBy: new iam.ServicePrincipal('lambda.amazonaws.com'),
       description: 'Execution role for the CV chat assistant Lambda',
     });
-    // Constraint 2 + 4: principal tag, applied at create time.
-    cdk.Tags.of(execRole).add(PERIMETER_EXEMPTION_TAG.key, PERIMETER_EXEMPTION_TAG.value);
 
     logGroup.grantWrite(execRole);
     table.grantReadWriteData(execRole);
@@ -454,10 +449,8 @@ export class ChatApi extends Construct {
      *    topic is in-account, so it does not apply.
      *  - SNS is NOT in the `DenyResourceAccessFromUntrustedNetworks` RCP action
      *    list (s3, kms, sqs, secretsmanager, ecr, aoss, sts, dynamodb, logs,
-     *    cognito-identity), so unlike the table and the log group this needs no
-     *    perimeter-exemption resource tag. Do not add one: `sns:TagResource`
-     *    with a reserved-namespace
-     *    `LZA:*` key is separately denied.
+     *    cognito-identity), so it needs no exemption at all. Do not tag it
+     *    from the reserved `LZA:*` namespace: that is separately denied.
      *  - The landing zone's SNS and CloudWatch guard statements are scoped to
      *    `AWSAccelerator-*` names, so `cv-chat-*` is unaffected. Keep the
      *    prefix off anything named AWSAccelerator.

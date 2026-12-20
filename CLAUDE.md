@@ -340,21 +340,25 @@ aws lambda create-function --function-name cv-chat-probe --runtime nodejs22.x \
 aws lambda create-function --function-name zz-probe ...   # same args otherwise
 ```
 
-### Three tags, two policies, and one shot to get them right
+### The network perimeter exempts the role by name, not by tag
 
-- **The execution role needs the perimeter-exemption tag as a *principal*
-  tag** (`PERIMETER_EXEMPTION_TAG`, `lib/lza.ts`), for a landing-zone statement
-  that denies every action on every resource from an untrusted network.
-- **The DynamoDB table and the log group each need the same tag as a *resource*
-  tag**, for the Root-attached RCP covering the same perimeter, whose action
-  list includes `dynamodb:*` and `logs:*`. Tagging the role does nothing for
-  the RCP. Without these the Lambda `AccessDeniedException`s on its first
-  `UpdateItem` — at runtime, not at deploy.
-- **All three must be created with their tags.** A landing-zone statement
-  denies `dynamodb:TagResource` and `iam:TagRole` for keys in the reserved
-  namespace, while `CreateTable`/`CreateRole`/`CreateFunction` are not in that
-  list. Adding the tag in a later stack update calls `TagResource` and is
-  denied.
+Until Dec 2026 the execution role, the counters table and the log group each
+carried a perimeter-exemption tag from the landing zone's reserved `LZA:*`
+namespace. They no longer do (grofflabs-lza#30):
+
+- **The execution role name `cv-chat-exec-<stage>` is load-bearing.** The SCP
+  network perimeter, which denies every action on every resource from an
+  untrusted network, exempts `cv-chat-exec-*` by role name. So does the
+  Root-attached RCP covering the same perimeter, whose action list includes
+  `dynamodb:*` and `logs:*`; because it exempts the calling principal, the
+  table and the log group need nothing of their own. Rename the role and the
+  Lambda `AccessDeniedException`s on its first Bedrock call or `UpdateItem`:
+  at runtime, not at deploy. The name lives in `lib/lza.ts`
+  (`chatExecRoleName`), and a test asserts it as a literal.
+- **Never set an `LZA:*` tag from this repo.** A landing-zone SCP denies every
+  principal except the landing zone's admins from setting or removing a tag
+  whose key starts with `LZA:`, and once the account is re-bootstrapped (see
+  *The CDK bootstrap*) the exec-role boundary denies it too. A test walks every resource in every stack and fails on one.
 
 ### `reservedConcurrentExecutions` cannot be set here
 
@@ -504,10 +508,9 @@ Two things about them that are easy to undo by accident:
   five-minute windows have no datapoints, and the default leaves every alarm
   permanently INSUFFICIENT_DATA, which looks exactly like broken monitoring.
 - **The SNS topic must NOT carry a tag from the reserved namespace.** SNS is
-  absent from the resource-perimeter RCP's action list, so it does not need the
-  exemption tag the counters table and log group do, and adding one is
-  separately denied by the tag-modification statement. Do not "fix" it by
-  copying the table. Equally, keep the landing zone's own resource-name prefix
+  absent from the resource-perimeter RCP's action list, so it needs no
+  exemption at all, and a reserved-namespace tag is denied by the
+  tag-modification statement (as it is on every other resource here). Equally, keep the landing zone's own resource-name prefix
   out of every alarm and topic name: its SNS and CloudWatch guard statements are
   scoped to that prefix and would make our resources undeletable by our own
   deploy role. Tests assert both.
@@ -860,12 +863,31 @@ have bitten deploys:
    `BucketDeployment`, the L2 OIDC provider) still fails. Adding a VPC would
    also mean a NAT Gateway (~$32/mo) for internet egress, since `ipinfo.io`
    is IPv4-only.
-3. **The same network-perimeter policy** also denies based on source IP
-   unless the principal carries the perimeter-exemption tag (case is
-   significant). The GH Actions role gets it via CDK in
-   `infrastructure/lib/github-oidc-stack.ts`, from `PERIMETER_EXEMPTION_TAG`
-   in `lib/lza.ts`. **Don't drop that tag.** If the landing zone ever
-   overwrites it out of band, `cdk deploy` puts it back.
+3. **The same network-perimeter policy** also denies based on source IP. The
+   GH Actions role is exempt by its exact name, `cv-website-github-actions`
+   (`DEPLOY_ROLE_NAME` in `lib/lza.ts`, used by
+   `infrastructure/lib/github-oidc-stack.ts` and by both workflows' role ARN).
+   **Don't rename it.** It used to carry a tag from the reserved `LZA:*`
+   namespace instead; that is gone, and this repo must not set one again (a
+   landing-zone SCP denies it).
+
+### The CDK bootstrap
+
+The account's default bootstrap (qualifier `hnb659fds`, toolkit stack
+`CDKToolkit`) is deployed from `bootstrap/cdk-bootstrap.yaml`: the stock template
+plus a workload-guardrail permissions boundary (`CfnExecBoundary`) on the
+CloudFormation execution role. Every deploy of every stack here, and of the
+private wordpress-apps repo, which shares this bootstrap, runs through that
+role, so the boundary is what keeps a merged PR from reaching the landing zone.
+It also denies setting or removing `LZA:*` tags.
+
+**It is applied manually, by an admin**, with
+`scripts/bootstrap-cdk.sh <account-id> [aws-profile]`. Nothing in CI runs it, and
+the deploy role cannot (it can't create IAM roles). Re-run it after changing the
+template or re-rendering it for a newer CDK version; the header of the template
+says how. Because the boundary denies `LZA:*` tag changes, any stack that still
+carried such a tag had to have it removed, through the old unbounded exec role,
+before the first run.
 
 ### Cache-Control is set per-file
 
@@ -1177,9 +1199,9 @@ Then, outside the repo:
   leaves it out entirely, which is the right default for a fork. To enable it you
   also need Amazon Nova model access in the target region, and — if you are under
   an LZA/SCP regime — a carve-out for the `cv-chat-*` function prefix in any
-  deny-Lambda-outside-a-VPC statement, plus the perimeter-exemption tag on the
-  table and log group if an RCP covers `dynamodb:*`/`logs:*`. See *The chat
-  assistant* above
+  deny-Lambda-outside-a-VPC statement, plus a network-perimeter exemption for
+  the `cv-chat-exec-*` role in any SCP or RCP that denies untrusted networks
+  (here it is by role name; see `lib/lza.ts`). See *The chat assistant* above
 - GitHub environments named `production` and `dev` must exist — the OIDC trust
   policy matches on `repo:ORG/REPO:environment:NAME`, so a workflow without an
   `environment:` cannot assume the role
@@ -1322,9 +1344,9 @@ Sanitised 19 Oct 2026. The rule applied, so a future session neither re-leaks
 nor over-corrects:
 
 - **No tag keys from the protected namespace, anywhere in prose.** A key is what
-  an exception turns on. The one this repo needs to deploy lives in
-  `infrastructure/lib/lza.ts` as `PERIMETER_EXEMPTION_TAG` and is referred to by
-  that name everywhere else, including in the tests.
+  an exception turns on. Since Dec 2026 this repo needs none: the landing zone
+  exempts its roles by name (`infrastructure/lib/lza.ts`), and the code no
+  longer writes a key at all.
 - **Nothing in `knowledge/` names a policy at all**, because the assistant
   quotes that directory verbatim to any visitor. Describe the control, not its
   identifier.
@@ -1338,10 +1360,10 @@ nor over-corrects:
   they do. Those are a control inventory rather than a coupling this repo has
   to live with.
 
-What sanitising does **not** do: the tag value is still in `lib/lza.ts` and in
-every commit before the cleanup, on a public repo that has been forked. If it is
-ever treated as sensitive, rename it in the landing-zone configuration — this
-repo cannot fix that from here.
+What sanitising does **not** do: the tag key is gone from the current tree but
+is still in every commit before Dec 2026, on a public repo that has been forked.
+If it is ever treated as sensitive, rename it in the landing-zone configuration;
+this repo cannot fix that from here.
 
 ## Don'ts
 
