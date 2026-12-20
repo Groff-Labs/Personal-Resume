@@ -1,7 +1,7 @@
 import * as cdk from 'aws-cdk-lib';
 import * as iam from 'aws-cdk-lib/aws-iam';
 import { Construct } from 'constructs';
-import { PERIMETER_EXEMPTION_TAG } from './lza';
+import { DEPLOY_ROLE_NAME } from './lza';
 
 export interface GitHubOidcStackProps extends cdk.StackProps {
   githubOrg: string;
@@ -40,7 +40,9 @@ export class GitHubOidcStack extends cdk.Stack {
     });
 
     this.role = new iam.Role(this, 'GitHubActionsRole', {
-      roleName: 'cv-website-github-actions',
+      // Load-bearing: the landing zone's network perimeter exempts this role
+      // by name (see lib/lza.ts). The workflows also build its ARN from it.
+      roleName: DEPLOY_ROLE_NAME,
       description: `Assumed by GitHub Actions in ${githubOrg}/${githubRepo} to deploy the CV website`,
       maxSessionDuration: cdk.Duration.hours(1),
       assumedBy: new iam.FederatedPrincipal(
@@ -70,11 +72,9 @@ export class GitHubOidcStack extends cdk.Stack {
     // The landing zone's network perimeter denies API calls from principals
     // whose source IP is not in the org-wide trusted list. GitHub Actions
     // runners call AWS from GitHub-owned ranges, so without an exception every
-    // deploy would fail. The policy accepts a broad exception and a
-    // network-only one; this takes the narrower of the two.
-    // **Don't drop this tag.** If the landing zone ever overwrites it out of
-    // band, the next `cdk deploy` puts it back.
-    cdk.Tags.of(this.role).add(PERIMETER_EXEMPTION_TAG.key, PERIMETER_EXEMPTION_TAG.value);
+    // deploy would fail. The exception is by role name (DEPLOY_ROLE_NAME
+    // above), not by tag: do not add an LZA:* tag here, the landing zone
+    // denies setting one.
 
     this.role.addToPolicy(new iam.PolicyStatement({
       sid: 'AssumeCdkBootstrapRoles',
