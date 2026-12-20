@@ -126,13 +126,20 @@ ours to change from this repo.
 
 **SCP / RCP** — Service Control Policy (constrains *principals*) and Resource
 Control Policy (constrains *resources*). The distinction matters: the chat
-Lambda needs the perimeter-exemption tag as a *principal* tag on its role for an
-SCP and as a *resource* tag on its table and log group for an RCP.
+Lambda's role has to be exempt from the network perimeter in both, the SCP for
+its own calls and the RCP for its writes to the table and log group.
 
-**The perimeter-exemption tag** — `PERIMETER_EXEMPTION_TAG` in
-`infrastructure/lib/lza.ts`, the one place the key is written. Prose in this repo
-names it rather than quoting it, because a tag key that turns a security control
-off is not CV material.
+**The role-name exemption** — how the landing zone exempts this repo from its
+network perimeter: by role name, `cv-website-github-actions` and
+`cv-chat-exec-*`, written in `infrastructure/lib/lza.ts`. The names are
+load-bearing. It replaced a perimeter-exemption tag in the landing zone's
+reserved `LZA:*` namespace (Dec 2026); this repo must not set `LZA:*` tags, and
+a landing-zone SCP denies it.
+
+**The CDK bootstrap** — the account's default bootstrap (qualifier `hnb659fds`,
+stack `CDKToolkit`), from `bootstrap/cdk-bootstrap.yaml`. Its CloudFormation
+execution role carries a permissions boundary, `CfnExecBoundary`, the
+*workload guardrail*. Applied by an admin with `scripts/bootstrap-cdk.sh`.
 
 **The carve-out** — the `NotResource` exemption for `arn:aws:lambda:*:*:function:cv-chat-*`
 in LZA's `DenyLambdaWithoutVPC`. It is why the function name prefix is
@@ -145,7 +152,7 @@ bucket and the Lambda Function URL. Replaced the legacy OAI, which is gone.
 `/js/*` and `/api/event` to plausible.io, and `/api/chat` to the Lambda.
 
 **The deploy role** — `cv-website-github-actions`, assumed by GitHub Actions via
-OIDC. Trusted on `repo:ORG/REPO:environment:NAME`, so a workflow without an
+OIDC. The name is load-bearing (see *the role-name exemption*). Trusted on `repo:ORG/REPO:environment:NAME`, so a workflow without an
 `environment:` cannot assume it.
 
 **The counters table** — `cv-chat-counters-<stage>`. Per-IP rate limits and the

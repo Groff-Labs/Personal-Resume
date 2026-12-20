@@ -222,6 +222,15 @@ and not taken unilaterally, because it trades a public string for a failure mode
 with no deploy-time symptom: unset, the stacks synth and deploy cleanly and the
 function is then denied on its first DynamoDB write at runtime.
 
+**Superseded, Dec 2026: the tag is gone from the tree.** The landing zone now
+exempts this repo's two roles from its network perimeter by role name
+(grofflabs-lza#30), `cv-website-github-actions` and `cv-chat-exec-*`, and denies
+everyone but its admins from setting or removing `LZA:*` tags. So
+`PERIMETER_EXEMPTION_TAG` and all four tags were removed, the role names became
+the load-bearing fact (`lib/lza.ts`), and a test fails on any `LZA:` tag key.
+The paragraphs above still describe Oct 2026 accurately; the key remains in the
+history.
+
 ### KMS key rent: answered in the LZA repo, nothing to do here
 
 Investigated 18-19 Oct 2026 in `~/repos/GitHub/grofflabs-lza/` and closed from
@@ -507,10 +516,8 @@ CDK**, which is the step that would otherwise have cost a rolled-back deploy:
   not match.
 - **SNS is absent from the resource-perimeter RCP's action
   list** (s3, kms, sqs, secretsmanager, ecr, aoss, sts, dynamodb, logs,
-  cognito-identity), so unlike the counters table and the log group this topic
-  needs no perimeter-exemption tag. A test asserts nobody adds one by copying
-  the table, because tagging SNS with a key in that reserved namespace is
-  separately denied.
+  cognito-identity), so this topic needs no perimeter exemption. A test asserts
+  nobody tags it from the reserved namespace, because that is separately denied.
 - The landing zone's own SNS and CloudWatch guard statements are scoped to
   `AWSAccelerator-*` ARNs. A test asserts that prefix appears nowhere in the
   template, since using it would make our own resources undeletable by our own
