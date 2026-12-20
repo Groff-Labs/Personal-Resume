@@ -102,7 +102,7 @@ export default function Experience() {
                   {/* Year label in the gutter */}
                   <span
                     aria-hidden
-                    className={`hidden md:block absolute -left-[72px] md:-left-[96px] top-[18px] w-[48px] md:w-[64px] text-right font-mono text-xs tracking-wider ${
+                    className={`hidden md:block absolute left-[-72px] md:left-[-96px] top-[18px] w-[48px] md:w-[64px] text-right font-mono text-xs tracking-wider ${
                       isOpen ? "text-accent font-semibold" : "text-ink-subtle"
                     }`}
                   >
@@ -112,7 +112,7 @@ export default function Experience() {
                   {/* Rail dot */}
                   <span
                     aria-hidden
-                    className={`hidden md:block absolute -left-[17px] md:-left-[21px] top-5 w-3 h-3 rounded-full border-2 border-surface-1 transition-colors ${
+                    className={`hidden md:block absolute left-[-17px] md:left-[-21px] top-5 w-3 h-3 rounded-full border-2 border-surface-1 transition-colors ${
                       isOpen ? "bg-accent" : "bg-line"
                     }`}
                   />
@@ -146,19 +146,19 @@ export default function Experience() {
                           reordered; on md+ this is still the three-column grid
                           and DOM order governs. */}
                       <div className="flex-1 min-w-0 flex flex-col md:grid md:grid-cols-[minmax(0,auto)_minmax(0,1fr)_auto] md:items-center md:gap-4">
-                        {/* `break-words` because wrapping alone is not enough: at
+                        {/* `wrap-break-word` because wrapping alone is not enough: at
                             320px the timeline gutter leaves this column 82px, and
                             "Vivsoft Technologies" is one 104px word with nowhere to
                             wrap, so the card's `overflow-hidden` cut it mid-glyph.
                             It only engages when a word cannot fit, so nothing
                             changes at any width where the name already fits. */}
-                        <div className="font-semibold text-ink break-words group-hover:text-accent transition-colors">
+                        <div className="font-semibold text-ink wrap-break-word group-hover:text-accent transition-colors">
                           {job.company}
                         </div>
                         {/* Not truncated: titles here run long (e.g. "Sr. Pre-Sales
                             Solutions Architect / Team Lead") and clipping them hid
                             the part that matters. Wraps instead. */}
-                        <div className="text-sm text-accent text-pretty break-words">
+                        <div className="text-sm text-accent text-pretty wrap-break-word">
                           {job.title}
                           {job.roles && job.roles.length > 1 && (
                             <span className="ml-2 whitespace-nowrap text-xs text-ink-subtle">
@@ -172,14 +172,14 @@ export default function Experience() {
                             overflowed its box by up to 64px on three cards. It was
                             written for the desktop `md:grid` column, whose width is
                             `auto`; every sibling class here is already md-scoped. */}
-                        {/* `order-first md:order-none`: on a phone the date
+                        {/* `order-first md:order-0`: on a phone the date
                             leads the card, which is the chronological signpost
                             the rail used to give and the order a CV is skimmed
                             in -- when, then what. Reset at md, where the grid
                             puts it back in the right-hand column and DOM order
                             decides. Done with `order` rather than a second
                             md:hidden copy so the date exists once. */}
-                        <div className="order-first md:order-none font-mono text-xs text-ink-subtle md:text-right md:whitespace-nowrap">
+                        <div className="order-first md:order-0 font-mono text-xs text-ink-subtle md:text-right md:whitespace-nowrap">
                           {job.startDate} – {job.endDate}
                         </div>
                       </div>
@@ -208,7 +208,7 @@ export default function Experience() {
                             <div className="space-y-3 text-sm">
                               {job.logo && (
                                 <div
-                                  className="relative w-full aspect-[3/2] max-w-[180px] border border-line rounded-md overflow-hidden"
+                                  className="relative w-full aspect-3/2 max-w-[180px] border border-line rounded-md overflow-hidden"
                                   style={{ backgroundColor: job.logoBg ?? "#ffffff" }}
                                 >
                                   <Image

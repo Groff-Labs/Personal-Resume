@@ -109,7 +109,7 @@ export default function AboutMe() {
                     type="button"
                     onClick={() => setLightboxOpen(true)}
                     aria-label="View family photo larger"
-                    className="relative w-[120px] h-[120px] shrink-0 rounded-lg overflow-hidden border border-line hover:border-accent transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                    className="relative w-[120px] h-[120px] shrink-0 rounded-lg overflow-hidden border border-line hover:border-accent transition-colors focus:outline-hidden focus-visible:ring-2 focus-visible:ring-accent"
                   >
                     <Image
                       src="/images/profile/family.webp"
@@ -209,7 +209,7 @@ export default function AboutMe() {
           aria-modal="true"
           aria-label="Family photo"
           onClick={() => setLightboxOpen(false)}
-          className="fixed inset-0 z-[100] flex items-center justify-center bg-black/85 backdrop-blur-sm p-6 cursor-zoom-out"
+          className="fixed inset-0 z-100 flex items-center justify-center bg-black/85 backdrop-blur-xs p-6 cursor-zoom-out"
         >
           <div
             onClick={(e) => e.stopPropagation()}
@@ -228,7 +228,7 @@ export default function AboutMe() {
               type="button"
               onClick={() => setLightboxOpen(false)}
               aria-label="Close"
-              className="absolute -top-3 -right-3 w-9 h-9 rounded-full bg-surface-0 text-ink shadow-lg flex items-center justify-center hover:bg-surface-1 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+              className="absolute -top-3 -right-3 w-9 h-9 rounded-full bg-surface-0 text-ink shadow-lg flex items-center justify-center hover:bg-surface-1 transition-colors focus:outline-hidden focus-visible:ring-2 focus-visible:ring-accent"
             >
               <X className="w-4 h-4" />
             </button>

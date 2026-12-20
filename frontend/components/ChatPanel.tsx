@@ -365,7 +365,7 @@ export default function ChatPanel() {
                     <a
                       key={c.anchor}
                       href={c.anchor}
-                      className="inline-flex items-center gap-1 px-2 py-1 rounded border border-line text-[11px] text-ink-muted hover:text-accent hover:border-accent transition-colors"
+                      className="inline-flex items-center gap-1 px-2 py-1 rounded-sm border border-line text-[11px] text-ink-muted hover:text-accent hover:border-accent transition-colors"
                     >
                       {sectionLabels[c.anchor] ?? c.label}
                       <ExternalLink className="w-3 h-3" />
@@ -440,7 +440,7 @@ export default function ChatPanel() {
               rows={2}
               disabled={busy}
               placeholder="Ask about his roles, skills or certifications…"
-              className="flex-1 resize-none rounded-md border border-line bg-surface-0 px-3 py-2 text-sm text-ink placeholder:text-ink-subtle focus:outline-none focus:border-accent disabled:opacity-60"
+              className="flex-1 resize-none rounded-md border border-line bg-surface-0 px-3 py-2 text-sm text-ink placeholder:text-ink-subtle focus:outline-hidden focus:border-accent disabled:opacity-60"
             />
             <button
               type="submit"
@@ -472,7 +472,7 @@ export default function ChatPanel() {
               onChange={(e) => setJd(e.target.value.slice(0, CHAT_MAX_JD_CHARS))}
               rows={5}
               placeholder="Paste the job description…"
-              className="mt-2 w-full resize-y rounded-md border border-line bg-surface-0 px-3 py-2 text-xs text-ink placeholder:text-ink-subtle focus:outline-none focus:border-accent"
+              className="mt-2 w-full resize-y rounded-md border border-line bg-surface-0 px-3 py-2 text-xs text-ink placeholder:text-ink-subtle focus:outline-hidden focus:border-accent"
             />
             <p className="mt-1 font-mono text-[11px] text-ink-subtle">
               {jd.length} / {CHAT_MAX_JD_CHARS}

@@ -91,7 +91,7 @@ function Widget() {
   return (
     // no-print: a chat launcher has no place on a printed CV, and the
     // @media print block in globals.css hides .no-print.
-    <div className="no-print fixed bottom-4 right-4 z-[60] flex flex-col items-end gap-3 sm:bottom-6 sm:right-6">
+    <div className="no-print fixed bottom-4 right-4 z-60 flex flex-col items-end gap-3 sm:bottom-6 sm:right-6">
       <AnimatePresence>
         {open && (
           <motion.div
@@ -111,7 +111,7 @@ function Widget() {
              * hijacked, and `overflow-y-auto` keeps a long transcript inside
              * the panel instead of growing it off screen.
              */
-            className="w-[calc(100vw-2rem)] sm:w-[26rem] max-h-[min(32rem,calc(100vh-8rem))] overflow-y-auto rounded-lg border border-line bg-surface-1 shadow-2xl"
+            className="w-[calc(100vw-2rem)] sm:w-104 max-h-[min(32rem,calc(100vh-8rem))] overflow-y-auto rounded-lg border border-line bg-surface-1 shadow-2xl"
           >
             <div className="sticky top-0 flex items-start gap-2 border-b border-line bg-surface-1 px-4 py-3">
               <div className="flex-1">
@@ -130,7 +130,7 @@ function Widget() {
                  * the negative margins so the glyph stays where it was:
                  * the box grows outward, not the icon.
                  */
-                className="-mr-2 -mt-2 inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-md text-ink-subtle transition-colors hover:text-accent focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                className="-mr-2 -mt-2 inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-md text-ink-subtle transition-colors hover:text-accent focus:outline-hidden focus-visible:ring-2 focus-visible:ring-accent"
               >
                 <X className="h-4 w-4" />
               </button>
@@ -164,7 +164,7 @@ function Widget() {
               type="button"
               onClick={dismissNudge}
               aria-label="Dismiss"
-              className="-mr-1 -mt-1 shrink-0 rounded p-1 text-ink-subtle transition-colors hover:text-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+              className="-mr-1 -mt-1 shrink-0 rounded-sm p-1 text-ink-subtle transition-colors hover:text-ink focus:outline-hidden focus-visible:ring-2 focus-visible:ring-accent"
             >
               <X className="h-3 w-3" />
             </button>
@@ -178,7 +178,7 @@ function Widget() {
         onClick={() => (open ? closeChatPanel() : openChatPanel())}
         aria-expanded={open}
         aria-label={open ? "Close the assistant" : "Ask the assistant about Michael's CV"}
-        className="inline-flex h-12 w-12 items-center justify-center rounded-full bg-accent text-white shadow-lg transition-colors hover:bg-accent-dark focus:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2"
+        className="inline-flex h-12 w-12 items-center justify-center rounded-full bg-accent text-white shadow-lg transition-colors hover:bg-accent-dark focus:outline-hidden focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2"
       >
         {open ? <X className="h-5 w-5" /> : <MessageSquare className="h-5 w-5" />}
       </button>

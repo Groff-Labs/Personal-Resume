@@ -45,7 +45,7 @@ export default function Education() {
         <div className="max-w-5xl mx-auto">
           {/* Hero banner: campus photo + overlaid credential card */}
           <div className="relative rounded-xl overflow-hidden border border-line shadow-lg">
-            <div className="relative aspect-[3/2] md:aspect-[16/5]">
+            <div className="relative aspect-3/2 md:aspect-16/5">
               <Image
                 src="/images/education/txstate-aerial.webp"
                 alt="Texas State University campus, aerial view"
@@ -72,13 +72,13 @@ export default function Education() {
                 >
                   Texas State University · San Marcos
                 </div>
-                <h3 className="text-2xl md:text-4xl font-bold text-white leading-tight mb-3">
+                <h3 className="text-2xl md:text-4xl font-bold text-white leading-tight md:leading-10 mb-3">
                   Bachelor of Arts
                 </h3>
-                <p className="text-sm md:text-base text-white/90 leading-relaxed">
+                <p className="text-sm md:text-base text-white/90 leading-relaxed md:leading-6">
                   School of Journalism &amp; Mass Communication
                 </p>
-                <p className="mt-4 text-xs md:text-sm italic text-white/80 max-w-md leading-relaxed">
+                <p className="mt-4 text-xs md:text-sm italic text-white/80 max-w-md leading-relaxed md:leading-5">
                   A Journalism degree turned out to be training for writing
                   design docs that people actually read.
                 </p>
