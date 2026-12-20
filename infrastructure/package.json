@@ -12,13 +12,13 @@
     "typecheck:lambda": "tsc --noEmit -p lambda/tsconfig.json"
   },
   "devDependencies": {
-    "@aws-sdk/client-bedrock-runtime": "^3.1160.0",
-    "@aws-sdk/client-dynamodb": "^3.1160.0",
-    "@aws-sdk/lib-dynamodb": "^3.1160.0",
-    "@smithy/types": "^4.19.0",
+    "@aws-sdk/client-bedrock-runtime": "^3.1178.0",
+    "@aws-sdk/client-dynamodb": "^3.1178.0",
+    "@aws-sdk/lib-dynamodb": "^3.1178.0",
+    "@smithy/types": "^4.20.0",
     "@types/jest": "^30",
-    "@types/node": "^26.6.6",
-    "aws-cdk": "^2.1146.1",
+    "@types/node": "^26.6.11",
+    "aws-cdk": "^2.1149.0",
     "esbuild": "^0.28.2",
     "jest": "^30",
     "ts-jest": "^29.4.15",
@@ -26,7 +26,14 @@
     "typescript": "~5.9.3"
   },
   "dependencies": {
-    "aws-cdk-lib": "^2.275.0",
+    "aws-cdk-lib": "^2.278.0",
     "constructs": "^10.8.1"
+  },
+  "overrides": {
+    "cross-spawn": "^7.1.2",
+    "minimatch@>=7.4.0 <11.0.8": "^11.0.8",
+    "glob@>=9.0.0 <14.0.6": "^14.0.6",
+    "semver@>=6.0.0 <6.3.2": "^6.3.2",
+    "semver@>=7.0.0 <7.8.6": "^7.8.6"
   }
 }
