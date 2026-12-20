@@ -3,7 +3,7 @@ import { join } from 'node:path';
 import * as cdk from 'aws-cdk-lib';
 import { Template } from 'aws-cdk-lib/assertions';
 import { CvWebsiteStack } from '../lib/cv-website-stack';
-import { PERIMETER_EXEMPTION_TAG } from '../lib/lza';
+import { GitHubOidcStack } from '../lib/github-oidc-stack';
 
 /**
  * Synth-time guards for the things that fail *silently* in this stack.
@@ -148,29 +148,24 @@ describe('ChatApi (chat enabled)', () => {
     ).toBeUndefined();
   });
 
-  it('tags the table, log group and role with the perimeter exemption', () => {
-    // The Root-attached resource-perimeter RCP covers dynamodb:* and logs:*
-    // and only excepts resources carrying this tag -- a RESOURCE tag, so
-    // tagging the role alone is not enough. Without these the first UpdateItem
-    // throws AccessDeniedException at runtime, not at deploy.
-    //
-    // They must also be present from the FIRST deploy: the tag-modification
-    // SCP denies dynamodb:TagResource / iam:TagRole for keys in the reserved
-    // namespace, so adding the tag in a later stack update is itself denied.
-    //
-    // Asserted through the constant rather than a literal, so the key is
-    // written in exactly one place in this repo.
-    for (const type of ['AWS::DynamoDB::Table', 'AWS::Logs::LogGroup', 'AWS::IAM::Role']) {
-      const resources = Object.entries(template.findResources(type));
-      expect(resources.length).toBeGreaterThan(0);
-      for (const [id, r] of resources) {
-        const tags = ((r as { Properties: { Tags?: { Key: string; Value: string }[] } })
-          .Properties.Tags ?? []);
-        const found = tags.find((t) => t.Key === PERIMETER_EXEMPTION_TAG.key);
-        expect(found?.Value).toBe(PERIMETER_EXEMPTION_TAG.value);
-        expect(id).toBeTruthy();
-      }
-    }
+  it('names the execution role to match the landing-zone exemption', () => {
+    // The SCP and RCP network perimeters exempt cv-chat-exec-* by role name.
+    // That exemption is what lets the Lambda call Bedrock and write to the
+    // counters table and the log group; rename the role and those calls are
+    // denied at runtime, not at deploy. Asserted as a literal on purpose, so
+    // changing the constant in lib/lza.ts fails here too.
+    template.hasResourceProperties('AWS::IAM::Role', { RoleName: 'cv-chat-exec-dev' });
+    const fns = Object.values(template.findResources('AWS::Lambda::Function'));
+    const roles = template.findResources('AWS::IAM::Role');
+    const [roleId] = Object.entries(roles).find(
+      ([, r]) => (r as { Properties: { RoleName?: string } }).Properties.RoleName === 'cv-chat-exec-dev',
+    ) ?? [];
+    expect(roleId).toBeDefined();
+    // ...and it is the role the function actually runs as.
+    expect(fns).toHaveLength(1);
+    expect(fns[0].Properties.Role).toEqual({ 'Fn::GetAtt': [roleId, 'Arn'] });
+    synth('prod', { chatModelId: 'amazon.nova-lite-v1:0' })
+      .hasResourceProperties('AWS::IAM::Role', { RoleName: 'cv-chat-exec-prod' });
   });
 
   it('keeps the function URL unreachable without a CloudFront signature', () => {
@@ -345,11 +340,11 @@ describe('chat alarms', () => {
 
   it('does not tag the SNS topic from the reserved namespace', () => {
     /*
-     * SNS is absent from the resource-perimeter RCP's action list, so unlike
-     * the counters table and the log group this topic needs no exemption tag.
-     * Adding one would also be denied, because `sns:TagResource` with a
-     * reserved-namespace key is covered by the tag-modification SCP. This
-     * asserts nobody "fixes" it by copying the table's tag.
+     * SNS is absent from the resource-perimeter RCP's action list, so this
+     * topic needs no exemption at all. A reserved-namespace tag would also be
+     * denied, because `sns:TagResource` with an `LZA:` key is covered by the
+     * tag-modification SCP. The stack-wide check below covers this too; this
+     * one is kept as the topic's own guard.
      */
     const topics = prod.findResources('AWS::SNS::Topic');
     for (const [, res] of Object.entries(topics)) {
@@ -374,4 +369,85 @@ describe('chat alarms', () => {
     dev.resourceCountIs('AWS::CloudWatch::Alarm', 0);
     dev.resourceCountIs('AWS::SNS::Topic', 0);
   });
+});
+
+describe('GitHubOidcStack', () => {
+  const app = new cdk.App();
+  const stack = new GitHubOidcStack(app, 'CvWebsite-OIDC', {
+    env: { account: '111111111111', region: 'us-east-1' },
+    githubOrg: 'example-org',
+    githubRepo: 'example-repo',
+    resourcePrefix: 'test-prefix',
+  });
+  const oidc = Template.fromStack(stack);
+
+  it('names the deploy role to match the landing-zone exemption', () => {
+    // The SCP network perimeter exempts this role by exact name, and both
+    // workflows build its ARN from the same literal. A literal here on purpose,
+    // so a change to the constant in lib/lza.ts fails the build.
+    oidc.resourceCountIs('AWS::IAM::Role', 1);
+    oidc.hasResourceProperties('AWS::IAM::Role', { RoleName: 'cv-website-github-actions' });
+  });
+});
+
+describe('landing-zone tag namespace', () => {
+  /*
+   * A landing-zone SCP denies everyone but its admins from setting or removing
+   * a tag whose key starts with `LZA:`. A stack that adds one fails to deploy,
+   * so no resource in any stack here may carry one. The perimeter exemptions
+   * this repo needs are by role name instead (see lib/lza.ts).
+   *
+   * Walks every property, not just top-level `Tags`, because some resource
+   * types nest them (TagSpecifications, DistributionConfig and similar) and
+   * some take a key/value map rather than a list.
+   */
+  function lzaTagKeys(value: unknown, underTags = false): string[] {
+    if (Array.isArray(value)) return value.flatMap((v) => lzaTagKeys(v, underTags));
+    if (value === null || typeof value !== 'object') return [];
+    const found: string[] = [];
+    for (const [k, v] of Object.entries(value as Record<string, unknown>)) {
+      const isTags = /tags$/i.test(k);
+      if (underTags && k === 'Key' && typeof v === 'string' && v.startsWith('LZA:')) found.push(v);
+      if (isTags && v && typeof v === 'object' && !Array.isArray(v)) {
+        found.push(...Object.keys(v as Record<string, unknown>).filter((t) => t.startsWith('LZA:')));
+      }
+      found.push(...lzaTagKeys(v, underTags || isTags));
+    }
+    return found;
+  }
+
+  function resourcesOf(t: Template): [string, unknown][] {
+    return Object.entries((t.toJSON() as { Resources?: Record<string, unknown> }).Resources ?? {});
+  }
+
+  const app = new cdk.App();
+  const oidc = Template.fromStack(new GitHubOidcStack(app, 'CvWebsite-OIDC', {
+    env: { account: '111111111111', region: 'us-east-1' },
+    githubOrg: 'example-org',
+    githubRepo: 'example-repo',
+    resourcePrefix: 'test-prefix',
+  }));
+
+  const templates: Record<string, Template> = {
+    'dev, chat on': synth('dev', { chatModelId: 'amazon.nova-lite-v1:0' }),
+    'prod, chat on': synth('prod', { chatModelId: 'amazon.nova-lite-v1:0' }),
+    'prod, chat off': synth('prod', { chatModelId: '' }),
+    'OIDC': oidc,
+  };
+
+  it('the walker would catch a tag if one were there', () => {
+    // Guards the guard: a walker that never matches would pass every stack.
+    expect(lzaTagKeys({ Properties: { Tags: [{ Key: 'LZA:X', Value: 'y' }] } })).toEqual(['LZA:X']);
+    expect(lzaTagKeys({ Properties: { Tags: { 'LZA:X': 'y' } } })).toEqual(['LZA:X']);
+    expect(lzaTagKeys({ Properties: { Tags: [{ Key: 'Project', Value: 'LZA:X' }] } })).toEqual([]);
+  });
+
+  for (const [name, t] of Object.entries(templates)) {
+    it(`no resource carries an LZA: tag key (${name})`, () => {
+      const offenders = resourcesOf(t)
+        .map(([id, r]) => [id, lzaTagKeys(r)] as const)
+        .filter(([, keys]) => keys.length > 0);
+      expect(offenders).toEqual([]);
+    });
+  }
 });
