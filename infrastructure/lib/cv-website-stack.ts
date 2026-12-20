@@ -78,9 +78,24 @@ export class CvWebsiteStack extends cdk.Stack {
       oac.attrId,
     );
 
-    // ACM Certificate for CloudFront (must be in us-east-1)
-    // Note: This assumes the certificate is already created or will be validated via DNS
-    const certificate = new acm.Certificate(this, 'Certificate', {
+    // ACM Certificate for CloudFront (must be in us-east-1), DNS-validated.
+    //
+    // ACM renews it on its own ONLY while its validation CNAME is still in
+    // CloudFlare: it re-checks that record at every renewal. dev's record went
+    // missing, renewal failed on 8 Nov 2026, the certificate expired, and an
+    // expired ACM certificate is INELIGIBLE for renewal. It cannot be revived,
+    // only replaced.
+    //
+    // CERT_GENERATION is how to replace one stage's certificate without
+    // touching the other's. Bumping a stage's number changes the logical id, so
+    // CloudFormation issues a new certificate, waits for it to validate, points
+    // the distribution at it, and deletes the old one. Put the validation CNAME
+    // back in CloudFlare (DNS only) BEFORE pushing, or the deploy sits waiting
+    // on validation. Generation 1 keeps the original id 'Certificate', so a
+    // stage that is not listed here is never replaced.
+    const CERT_GENERATION: Record<string, number> = { dev: 2 };
+    const certGeneration = CERT_GENERATION[stage] ?? 1;
+    const certificate = new acm.Certificate(this, certGeneration === 1 ? 'Certificate' : `Certificate${certGeneration}`, {
       domainName: domainName,
       validation: acm.CertificateValidation.fromDns(),
     });

@@ -118,6 +118,16 @@ describe('CvWebsiteStack', () => {
     }
   });
 
+  it('replaces the dev certificate but never the prod one', () => {
+    // CERT_GENERATION bumps a stage's certificate logical id to force a new
+    // certificate. A slip that renamed prod's would make the next promote
+    // re-issue the live site's certificate. Prod must keep the original id.
+    const certIds = (t: Template) =>
+      Object.keys(t.findResources('AWS::CertificateManager::Certificate'));
+    expect(certIds(synth('prod'))).toEqual([expect.stringMatching(/^Certificate[0-9A-F]{8}$/)]);
+    expect(certIds(synth('dev'))).toEqual([expect.stringMatching(/^Certificate2[0-9A-F]{8}$/)]);
+  });
+
   it('keeps the prod bucket on RETAIN', () => {
     const prod = synth('prod');
     const buckets = prod.findResources('AWS::S3::Bucket');

@@ -901,6 +901,26 @@ before the first run.
 Don't collapse back into one pass — hashed chunks need the long cache
 for PageSpeed to stop complaining.
 
+### ACM renewal depends on a CloudFlare record nobody looks at
+
+Both certificates are DNS-validated against hand-added CNAMEs in CloudFlare
+(`_<hash>.michaelgroff.info`, `_<hash>.dev.michaelgroff.info`, DNS only).
+**ACM re-checks that record at every renewal**, so deleting one does nothing
+visible for months and then the certificate expires. Dec 2026: dev's record had
+gone, renewal failed on 8 Nov, and dev served an expired certificate for six
+weeks while prod, whose record was intact, renewed normally.
+
+An expired ACM certificate is `INELIGIBLE` for renewal and cannot be revived,
+only replaced: bump the stage in `CERT_GENERATION` (`cv-website-stack.ts`),
+which changes the logical id so CloudFormation issues a new certificate and
+deletes the old one. **Restore the CNAME first** (`aws acm describe-certificate`
+on the old one still returns it; ACM reuses the same record for the same domain
+in the same account), or the deploy waits on validation. The record for `cv.`
+is a leftover from before it became a CloudFlare redirect and is harmless.
+
+`smoke.sh` catches an expired certificate on its first check, which is the
+cheapest monitor this has.
+
 ### S3 versioning is on
 
 30-day noncurrent retention, per `cv-website-stack.ts`. Safe to
@@ -962,6 +982,12 @@ before merge.
   incompatible with the required-status-checks that make auto-merge safe
   (a required check would block your own pushes to dev/main). `ci.yml` is
   the prerequisite if you ever move to a PR-based flow and want it.
+- **Range-keyed `overrides` do not work on CI's npm.** `ci.yml` and the deploy
+  workflows run Node 20, so npm 10, which ignores keys like `"glob@>=9 <14.0.6"`;
+  npm 11 locally honours them. The result is a lockfile npm 11 wrote that
+  `npm ci` on npm 10 rejects as out of sync. Use a plain key or a parent-scoped
+  one (`"@typescript-eslint/typescript-estree": { "minimatch": ... }`), and
+  check with `npx -y npm@10 ci` before pushing.
 - **Security updates ignore `target-branch`** and open against the
   default branch (`main`). With no auto-merge, they get manual review
   before reaching prod — fine.
